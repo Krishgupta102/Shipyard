@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Anchor, ExternalLink, Plus, Terminal } from 'lucide-react';
+import { api } from '../lib/api';
 
 interface NavbarProps {
   onNewProject?: () => void;
@@ -11,6 +12,12 @@ interface NavbarProps {
 
 export function Navbar({ onNewProject }: NavbarProps) {
   const pathname = usePathname();
+  const [username, setUsername] = useState('');
+  useEffect(() => {
+    if (pathname === '/login') return;
+    api.getMe().then(({ user }) => setUsername(user.githubUsername)).catch(() => { window.location.href = '/login'; });
+  }, [pathname]);
+  const logout = async () => { await api.logout(); window.location.href = '/login'; };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md">
@@ -48,6 +55,7 @@ export function Navbar({ onNewProject }: NavbarProps) {
 
         {/* Right Actions */}
         <div className="flex items-center gap-3">
+          {username && <><span className="hidden sm:block text-sm text-slate-300">@{username}</span><button onClick={logout} className="rounded-lg border border-slate-800 px-3 py-1.5 text-sm text-slate-300 hover:text-white">Sign out</button></>}
           {/* Edge Router Link */}
           <a
             href="http://localhost:8080"

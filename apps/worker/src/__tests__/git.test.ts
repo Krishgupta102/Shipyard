@@ -8,7 +8,7 @@ import {
   prepareScratchDir,
   verifyDockerfile,
 } from '../git.js';
-import simpleGit from 'simple-git';
+import { simpleGit } from 'simple-git';
 
 describe('Worker Git & Scratch Directory Utilities', () => {
   it('creates and cleans scratch directories idempotently', async () => {

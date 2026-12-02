@@ -1,10 +1,15 @@
-import { describe, expect, it, afterAll } from 'vitest';
+import { describe, expect, it, afterAll, beforeAll } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
 import { prisma } from '../db.js';
 import { deploymentQueue } from '../queue.js';
 import { DeploymentStatus, DeploymentTrigger, LogStream } from '@shipyard/shared';
 import { redis } from '../redis.js';
+import { ownerSessionCookie } from './auth-test-helper.js';
+
+let cookie: string;
+beforeAll(async () => { cookie = await ownerSessionCookie(); });
+const authorized = (method: 'get' | 'post', url: string) => (request(app) as any)[method](url).set('Cookie', cookie);
 
 describe('Deployments & Rollback API Endpoints', () => {
   afterAll(async () => {
@@ -18,8 +23,7 @@ describe('Deployments & Rollback API Endpoints', () => {
     });
     expect(project).not.toBeNull();
 
-    const res = await request(app)
-      .post(`/api/projects/${project!.id}/deploy`)
+    const res = await authorized('post', `/api/projects/${project!.id}/deploy`)
       .send({ branch: 'feature/test', commitSha: 'abcdef1234567890' });
 
     expect(res.status).toBe(201);
@@ -43,18 +47,17 @@ describe('Deployments & Rollback API Endpoints', () => {
     });
 
     // Create a queued deployment
-    const createRes = await request(app)
-      .post(`/api/projects/${project!.id}/deploy`)
+    const createRes = await authorized('post', `/api/projects/${project!.id}/deploy`)
       .send({});
     const deploymentId = createRes.body.deployment.id;
 
     // Cancel it
-    const cancelRes = await request(app).post(`/api/deployments/${deploymentId}/cancel`);
+    const cancelRes = await authorized('post', `/api/deployments/${deploymentId}/cancel`);
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.deployment.status).toBe(DeploymentStatus.CANCELLED);
 
     // Trying to cancel again should fail with 409 (terminal state violation)
-    const secondCancelRes = await request(app).post(`/api/deployments/${deploymentId}/cancel`);
+    const secondCancelRes = await authorized('post', `/api/deployments/${deploymentId}/cancel`);
     expect(secondCancelRes.status).toBe(409);
     expect(secondCancelRes.body.error).toBe('Illegal state transition');
   });
@@ -73,8 +76,7 @@ describe('Deployments & Rollback API Endpoints', () => {
     const targetDeployment = project!.deployments[0]!;
     expect(targetDeployment).toBeDefined();
 
-    const res = await request(app)
-      .post(`/api/projects/${project!.id}/rollback`)
+    const res = await authorized('post', `/api/projects/${project!.id}/rollback`)
       .send({ targetDeploymentId: targetDeployment.id });
 
     expect(res.status).toBe(201);
@@ -98,8 +100,7 @@ describe('Deployments & Rollback API Endpoints', () => {
     const failedDeployment = project!.deployments[0]!;
     expect(failedDeployment).toBeDefined();
 
-    const res = await request(app)
-      .post(`/api/projects/${project!.id}/rollback`)
+    const res = await authorized('post', `/api/projects/${project!.id}/rollback`)
       .send({ targetDeploymentId: failedDeployment.id });
 
     expect(res.status).toBe(400);
@@ -138,8 +139,7 @@ describe('Deployments & Rollback API Endpoints', () => {
       ],
     });
 
-    const res = await request(app)
-      .get(`/api/deployments/${dep.id}/logs/stream`)
+    const res = await authorized('get', `/api/deployments/${dep.id}/logs/stream`)
       .set('Accept', 'text/event-stream');
 
     expect(res.status).toBe(200);
@@ -151,8 +151,7 @@ describe('Deployments & Rollback API Endpoints', () => {
   });
 
   it('GET /api/deployments/:id/logs returns 404 for non-existent deployment', async () => {
-    const res = await request(app)
-      .get('/api/deployments/non-existent-dep-id/logs')
+    const res = await authorized('get', '/api/deployments/non-existent-dep-id/logs')
       .set('Accept', 'text/event-stream');
 
     expect(res.status).toBe(404);

@@ -13,7 +13,7 @@
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import simpleGit from 'simple-git';
+import { simpleGit } from 'simple-git';
 import tar from 'tar-fs';
 import { config } from './config.js';
 import { DeploymentLogger } from './logger.js';

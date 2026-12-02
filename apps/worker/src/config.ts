@@ -17,7 +17,7 @@ export const config = {
   buildTimeoutSeconds: parseInt(process.env.BUILD_TIMEOUT_SECONDS || '300', 10),
   buildMemoryLimitMb: parseInt(process.env.BUILD_MEMORY_LIMIT_MB || '1024', 10),
   buildCpuLimit: parseFloat(process.env.BUILD_CPU_LIMIT || '1.0'),
-  traefikDynamicConfigDir: process.env.TRAEFIK_DYNAMIC_CONFIG_DIR || '/etc/shipyard/traefik/dynamic',
+  traefikDynamicConfigDir: process.env.TRAEFIK_DYNAMIC_CONFIG_DIR || '/etc/traefik/dynamic',
   traefikApiUrl: process.env.TRAEFIK_API_URL || 'http://127.0.0.1:8080',
   traefikIngressUrl: process.env.TRAEFIK_INGRESS_URL || 'http://127.0.0.1',
   shipyardDomain: process.env.SHIPYARD_DOMAIN || 'shipyard.local',

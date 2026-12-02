@@ -306,6 +306,7 @@ describe('SSE connections gauge', () => {
     const { createApp } = await import('../app.js');
     const { prisma } = await import('../db.js');
     const { sseConnectionsActive } = await import('../metrics.js');
+    const { sessionCookieForUser } = await import('./auth-test-helper.js');
 
     const app = createApp();
 
@@ -335,6 +336,7 @@ describe('SSE connections gauge', () => {
 
     const res = await request(app)
       .get(`/api/deployments/${dep.id}/logs/stream`)
+      .set('Cookie', await sessionCookieForUser(user.id))
       .set('Accept', 'text/event-stream');
 
     expect(res.status).toBe(200);

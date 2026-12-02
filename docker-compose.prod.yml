@@ -64,7 +64,12 @@ services:
       DATABASE_URL: ${PROD_DATABASE_URL:-postgresql://${POSTGRES_USER:-shipyard}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-shipyard}}
       REDIS_URL: ${PROD_REDIS_URL:-redis://redis:6379}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?GITHUB_WEBHOOK_SECRET must be set in .env}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?GITHUB_CLIENT_ID must be set in .env}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?GITHUB_CLIENT_SECRET must be set in .env}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:?GITHUB_CALLBACK_URL must be set in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set in .env}
+      DASHBOARD_URL: ${DASHBOARD_URL:?DASHBOARD_URL must be set in .env}
     healthcheck:
       test: ["CMD", "node", "-e", "const http = require('http'); const req = http.get('http://localhost:3001/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)); req.on('error', () => process.exit(1)); req.setTimeout(5000, () => { req.destroy(); process.exit(1); });"]
       interval: 15s
@@ -102,14 +107,14 @@ services:
       # Security boundary (ADR-003): Worker does NOT have --privileged or --cap-add.
       - /var/run/docker.sock:/var/run/docker.sock
       # Shared dynamic configuration volume for Traefik routing
-      - traefik-dynamic-config:/etc/shipyard/traefik/dynamic
+      - traefik-dynamic-config:/etc/traefik/dynamic
     environment:
       NODE_ENV: production
       DATABASE_URL: ${PROD_DATABASE_URL:-postgresql://${POSTGRES_USER:-shipyard}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-shipyard}}
       REDIS_URL: ${PROD_REDIS_URL:-redis://redis:6379}
       DOCKER_SOCKET_PATH: /var/run/docker.sock
       BUILDS_DIR: /tmp/shipyard/builds
-      TRAEFIK_DYNAMIC_CONFIG_DIR: /etc/shipyard/traefik/dynamic
+      TRAEFIK_DYNAMIC_CONFIG_DIR: /etc/traefik/dynamic
       TRAEFIK_API_URL: http://traefik:8080
       TRAEFIK_INGRESS_URL: http://traefik
       SHIPYARD_DOMAIN: ${SHIPYARD_DOMAIN:-shipyard.local}
@@ -133,6 +138,8 @@ services:
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL must be set in .env}
     container_name: shipyard-dashboard
     restart: unless-stopped
     networks:

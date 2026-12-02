@@ -10,8 +10,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../db.js';
 import { createEnvVarSchema, createEnvVarsBatchSchema } from '@shipyard/shared';
+import { requireProjectOwnership } from '../middlewares/auth.js';
 
 export const envVarsRouter = Router({ mergeParams: true });
+envVarsRouter.use(requireProjectOwnership);
 
 /**
  * GET /api/projects/:projectId/env

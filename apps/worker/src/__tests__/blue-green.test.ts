@@ -16,7 +16,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import simpleGit from 'simple-git';
+import { simpleGit } from 'simple-git';
 import { prisma } from '../db.js';
 import { docker } from '../docker.js';
 import { config } from '../config.js';

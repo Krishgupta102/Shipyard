@@ -5,7 +5,7 @@
   "description": "Shipyard Control Plane — Express HTTP API, webhook handler, BullMQ producer, SSE log streaming.",
   "main": "./dist/index.js",
   "scripts": {
-    "dev": "ts-node --project tsconfig.json src/index.ts",
+    "dev": "npm run build && node dist/index.js",
     "build": "tsc --project tsconfig.json",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "vitest run",

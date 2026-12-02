@@ -63,7 +63,7 @@ services:
       # Expose to localhost only so Prisma migrations can be run from the host.
       # In production this port is NOT exposed to the internet — only the API
       # and Worker containers on shipyard-infra can reach it.
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-shipyard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
@@ -110,10 +110,21 @@ services:
   # Ports:
   #   80  → web entrypoint (HTTP traffic from outside)
   #   8080 → Traefik dashboard/API (localhost only, never exposed publicly)
+  traefik-config-init:
+    image: alpine:3.20
+    container_name: shipyard-traefik-config-init
+    restart: "no"
+    command: ["sh", "-c", "mkdir -p /etc/traefik/dynamic && chown -R 1001:1001 /etc/traefik/dynamic"]
+    volumes:
+      - traefik-dynamic-config:/etc/traefik/dynamic
+
   traefik:
     image: traefik:v3.0
     container_name: shipyard-traefik
     restart: unless-stopped
+    depends_on:
+      traefik-config-init:
+        condition: service_completed_successfully
     networks:
       - shipyard-infra   # for Prometheus scraping and management access
       - shipyard-apps    # for routing to application containers

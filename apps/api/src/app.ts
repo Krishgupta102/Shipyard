@@ -17,6 +17,8 @@ import { errorHandler } from './middlewares/error-handler.js';
 import { prometheusMiddleware } from './middlewares/prometheus.js';
 import { metricsRegistry } from './metrics.js';
 import { config } from './config.js';
+import { authRouter } from './routes/auth.js';
+import { requireAuth } from './middlewares/auth.js';
 
 export function createApp(): Express {
   const app = express();
@@ -51,6 +53,7 @@ export function createApp(): Express {
   // 2. CORS configuration
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.header('Access-Control-Allow-Origin', config.corsOrigin);
+    res.header('Access-Control-Allow-Credentials', 'true');
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.header(
       'Access-Control-Allow-Headers',
@@ -63,12 +66,18 @@ export function createApp(): Express {
     next();
   });
 
-  // 5. Mount Routes
+  // OAuth endpoints are public; platform operations require a valid session.
+  app.use('/api/auth', authRouter);
+
+  // 5. Mount protected routes
   app.use('/', healthRouter);
-  app.use('/api/projects', projectsRouter);
-  app.use('/api/projects/:projectId/env', envVarsRouter);
-  app.use('/api', deploymentsRouter);
+  app.use('/api/projects', requireAuth, projectsRouter);
+  app.use('/api/projects/:projectId/env', requireAuth, envVarsRouter);
+  // GitHub webhooks authenticate with their HMAC signature rather than a user session.
   app.use('/api/webhooks', webhooksRouter);
+  app.use('/api', (req, res, next) => {
+    requireAuth(req, res, next);
+  }, deploymentsRouter);
 
   // 6. Fallback 404 handler
   app.use((_req: Request, res: Response) => {

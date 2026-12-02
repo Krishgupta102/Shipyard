@@ -79,6 +79,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   const url = `${API_BASE}${endpoint}`;
   const res = await fetch(url, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
@@ -96,6 +97,15 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
 export const api = {
   // Projects
+  async getMe(): Promise<{ user: { id: string; githubUsername: string; avatarUrl: string | null; email: string | null } }> {
+    return request('/api/auth/me');
+  },
+
+  async logout(): Promise<void> {
+    const res = await fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) throw new Error('Logout failed');
+  },
+
   async getProjects(): Promise<{ projects: Project[] }> {
     return request('/api/projects');
   },
@@ -188,4 +198,5 @@ export const api = {
   getLogStreamUrl(deploymentId: string): string {
     return `${API_BASE}/api/deployments/${deploymentId}/logs/stream`;
   },
+  getLoginUrl(): string { return `${API_BASE}/api/auth/github`; },
 };

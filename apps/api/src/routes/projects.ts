@@ -9,33 +9,22 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../db.js';
 import { createProjectSchema, updateProjectSchema } from '@shipyard/shared';
+import type { SessionRequest } from '../auth/session.js';
 
 export const projectsRouter = Router();
 
 /**
  * Helper to ensure a fallback default owner exists in single-owner mode (ADR-003).
  */
-async function getDefaultUserId(): Promise<string> {
-  let user = await prisma.user.findFirst();
-  if (!user) {
-    user = await prisma.user.create({
-      data: {
-        githubId: 'owner-default',
-        githubUsername: 'platform-owner',
-        email: 'owner@shipyard.local',
-      },
-    });
-  }
-  return user.id;
-}
-
 /**
  * GET /api/projects
  * List all projects with active deployment routing info.
  */
-projectsRouter.get('/', async (_req: Request, res: Response, next: NextFunction) => {
+projectsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const userId = (req as SessionRequest).user!.id;
     const projects = await prisma.project.findMany({
+      where: { userId },
       include: {
         activeDeployment: true,
         _count: {
@@ -59,6 +48,7 @@ projectsRouter.get('/:id', async (req: Request, res: Response, next: NextFunctio
     const { id } = req.params;
     const project = await prisma.project.findFirst({
       where: {
+        userId: (req as SessionRequest).user!.id,
         OR: [{ id }, { slug: id }],
       },
       include: {
@@ -104,7 +94,7 @@ projectsRouter.get('/:id', async (req: Request, res: Response, next: NextFunctio
 projectsRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const validated = createProjectSchema.parse(req.body);
-    const userId = await getDefaultUserId();
+    const userId = (req as SessionRequest).user!.id;
 
     const project = await prisma.project.create({
       data: {
@@ -135,8 +125,10 @@ projectsRouter.patch('/:id', async (req: Request, res: Response, next: NextFunct
     const { id } = req.params;
     const validated = updateProjectSchema.parse(req.body);
 
+    const existing = await prisma.project.findFirst({ where: { id, userId: (req as SessionRequest).user!.id } });
+    if (!existing) { res.status(404).json({ error: 'Project not found' }); return; }
     const project = await prisma.project.update({
-      where: { id },
+      where: { id, userId: (req as SessionRequest).user!.id },
       data: validated,
     });
 
@@ -154,13 +146,16 @@ projectsRouter.delete('/:id', async (req: Request, res: Response, next: NextFunc
   try {
     const { id } = req.params;
     // Clear activeDeployment pointer first to avoid foreign key cycle during cascade
+    const userId = (req as SessionRequest).user!.id;
+    const existing = await prisma.project.findFirst({ where: { id, userId } });
+    if (!existing) { res.status(404).json({ error: 'Project not found' }); return; }
     await prisma.project.update({
-      where: { id },
+      where: { id, userId },
       data: { activeDeploymentId: null },
     });
 
     await prisma.project.delete({
-      where: { id },
+      where: { id, userId },
     });
 
     res.json({ message: 'Project deleted successfully' });

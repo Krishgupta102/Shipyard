@@ -39,7 +39,7 @@ export function LogViewer({ deploymentId, initialStatus, onStatusChange }: LogVi
     setConnectionState('connecting');
 
     const streamUrl = api.getLogStreamUrl(deploymentId);
-    eventSource = new EventSource(streamUrl);
+    eventSource = new EventSource(streamUrl, { withCredentials: true });
 
     eventSource.onopen = () => {
       if (!isCancelled) {

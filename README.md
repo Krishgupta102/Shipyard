@@ -216,6 +216,11 @@ This preserves the complete, auditable deployment history.
 
 ## Local Development Setup
 
+### GitHub sign-in
+The API uses a GitHub OAuth App and stores only a SHA-256 hash of each random session token in PostgreSQL. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, `SESSION_SECRET` (32+ random characters), `DASHBOARD_URL`, and `CORS_ORIGIN` in `.env`. Configure the OAuth App callback URL to exactly match `GITHUB_CALLBACK_URL`; for local development this is `http://localhost:3001/api/auth/github/callback`. Open the dashboard and choose **Continue with GitHub**. Sessions expire after seven days and are revoked on sign out.
+
+In production, set `CORS_ORIGIN` to the exact dashboard origin (no wildcard), `DASHBOARD_URL` to that origin, and the callback URL to the externally reachable API callback. The production Compose build requires `NEXT_PUBLIC_API_URL` to be the API's public origin at image build time. Production session cookies use `Secure` and `SameSite=None` to support a dashboard/API on different origins; unsafe authenticated requests with a mismatched `Origin` are rejected.
+
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Compose plugin)
 - Node.js ≥ 20 (`node --version`)

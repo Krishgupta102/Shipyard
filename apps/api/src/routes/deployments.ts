@@ -25,8 +25,10 @@ import {
   deploymentsCompletedTotal,
   sseConnectionsActive,
 } from '../metrics.js';
+import { requireProjectOwnership } from '../middlewares/auth.js';
 
 export const deploymentsRouter = Router();
+deploymentsRouter.use(requireProjectOwnership);
 
 /**
  * POST /api/projects/:projectId/deploy
